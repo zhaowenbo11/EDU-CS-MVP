@@ -1,31 +1,32 @@
 # Edu CS MVP
 
-一个面向教培机构的自动回复客服 MVP，适合单人创业阶段快速演示、内部试跑和首单验证。
+面向教培机构的招生客服演示项目，适合拿去做客户讲解、内部试跑和首批需求验证。
+
+当前仓库内的品牌、校区、课程和 FAQ 为虚拟演示资料，目的是在没有客户真实业务内容时，先完整展示产品能力和流程。
 
 ## 当前能力
 
-- 访客聊天页
-- 规则优先的 FAQ / 课程 / 地址 / 试听 / 退费问答
-- 手机号识别与留资确认
-- 后台概览页
-- 线索管理页，可更新状态、顾问、备注
-- FAQ 管理页，可新增、编辑、启用、停用 FAQ
-- 可选 OpenAI 补答能力
-- Supabase 可选接入，未配置时自动回退到本地 mock 数据
+- 访客端聊天演示：支持课程、价格、试听、校区等高频问题回复
+- 自动留资：识别姓名、手机号、年级、意向科目并沉淀线索
+- 运营后台：查看线索、修改状态、分配顾问、记录备注
+- FAQ 管理：新增、编辑、启停常见问答规则
+- OpenAI 可选：未配置时默认使用规则和本地 mock 数据
+- Supabase 可选：接入后可读取真实课程、FAQ 和线索数据
 
-## 目录
+## 关键目录
 
-- `src/app/page.tsx`: 访客端首页
-- `src/app/admin/page.tsx`: 运营后台首页
-- `src/app/admin/leads/page.tsx`: 线索管理页
-- `src/app/admin/faqs/page.tsx`: FAQ 管理页
-- `src/app/api/chat/route.ts`: 聊天接口
-- `src/app/api/leads/[id]/route.ts`: 线索更新接口
-- `src/app/api/faqs/route.ts`: FAQ 创建接口
-- `src/app/api/faqs/[id]/route.ts`: FAQ 更新接口
-- `src/lib/chat.ts`: 规则匹配、留资识别、OpenAI 调用
-- `src/lib/knowledge.ts`: 本地 mock 知识库
-- `src/lib/data.ts`: Supabase / mock 数据访问层
+- `src/app/page.tsx`：访客端首页
+- `src/app/admin/page.tsx`：运营后台总览
+- `src/app/admin/leads/page.tsx`：线索管理页
+- `src/app/admin/faqs/page.tsx`：FAQ 管理页
+- `src/app/api/chat/route.ts`：聊天接口
+- `src/app/api/leads/[id]/route.ts`：线索更新接口
+- `src/app/api/faqs/route.ts`：FAQ 创建接口
+- `src/app/api/faqs/[id]/route.ts`：FAQ 更新接口
+- `src/lib/chat.ts`：规则回复、留资识别、OpenAI 补充逻辑
+- `src/lib/knowledge.ts`：本地演示数据
+- `src/lib/data.ts`：Supabase / mock 数据访问层
+- `supabase/schema.sql`：Supabase 初始化 SQL
 
 ## 启动
 
@@ -34,24 +35,26 @@ npm install
 npm run dev
 ```
 
-Windows PowerShell 如果遇到脚本策略限制，可改用：
+如果 PowerShell 遇到脚本策略限制，可以改用：
 
 ```powershell
 npm.cmd run dev
 ```
 
-如果你的机器上 `next dev` 会因为权限报错，可先用：
+如果本机 `next dev` 有权限问题，也可以先执行：
 
 ```powershell
 npm.cmd run build
 npm.cmd run start
 ```
 
-打开 `http://localhost:3000` 查看访客端，打开 `http://localhost:3000/admin` 查看后台页。
+访客端地址：`http://localhost:3000`
+
+后台地址：`http://localhost:3000/admin`
 
 ## 环境变量
 
-复制 `.env.example` 为 `.env.local`，然后按需填写：
+复制 `.env.example` 到 `.env.local` 后按需填写：
 
 ```bash
 OPENAI_API_KEY=
@@ -61,48 +64,47 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-如果不填写 `OPENAI_API_KEY`，系统会只使用本地规则和兜底回复。  
-如果不填写 Supabase 环境变量，首页、后台和聊天接口会自动使用本地 mock 数据，不影响演示。
+说明：
+
+- 不填 `OPENAI_API_KEY` 时，只使用规则和兜底回复
+- 不填 Supabase 变量时，首页、后台和聊天接口会自动回退到本地 mock 数据
 
 ## Supabase 接入
 
-1. 在 Supabase SQL Editor 运行 `supabase/schema.sql`
-2. 在 `.env.local` 填入 `NEXT_PUBLIC_SUPABASE_URL` 和 `SUPABASE_SERVICE_ROLE_KEY`
-3. 重新启动开发服务器
+1. 在 Supabase SQL Editor 执行 `supabase/schema.sql`
+2. 在 `.env.local` 中填写 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`
+3. 重启开发服务器
 
 接入后：
 
-- 首页课程与 FAQ 优先读取数据库
-- 后台线索优先读取 `leads` 表
-- 聊天中识别到手机号时会自动尝试写入 `leads`
-- FAQ 管理页会直接写入 `faq_entries`
+- 首页课程和 FAQ 优先读取数据库
+- 聊天识别到手机号时会自动尝试写入 `leads`
+- 线索管理页直接更新 `leads`
+- FAQ 管理页直接更新 `faq_entries`
 
-## FAQ 是什么
+## 客户演示建议
 
-FAQ 是 `Frequently Asked Questions`，也就是“常见问题与标准答案”。
+建议按这个顺序演示：
 
-在这个项目里，FAQ 不是一个“帮助中心页面”这么简单，它是自动客服最稳定、最可控的一层知识：
+1. 在首页先问一个高频问题，例如“试听课怎么安排？”
+2. 再输入一条留资信息，例如“李女士 13800138000 初二 数学”
+3. 打开后台线索页，展示新增线索、状态更新和顾问备注
+4. 打开 FAQ 管理页，展示规则口径可以由运营自己维护
 
-- 家长反复问的问题，可以直接用 FAQ 回答
-- 价格、试听、地址、上课时间这类固定口径，很适合先走 FAQ
-- FAQ 的命中成本低、速度快、风险小，比让 AI 每次自由生成更稳
-- 当 FAQ 覆盖率上来后，人工客服压力会明显下降
+## 如果你还没有真实业务资料
 
-对教培机构来说，FAQ 通常应该优先沉淀这些内容：
+可以先把这个项目当成“行业通用演示版”使用，不影响客户理解产品价值。后续只要补这几类信息，就可以很快替换成客户版本：
 
-- 试听课怎么安排
-- 学费怎么收
-- 校区在哪里
-- 适合什么年龄或年级
-- 上课时间怎么排
-- 能不能补课、怎么请假
-- 退费流程怎么走
-
-所以你现在做的 FAQ 管理页，本质上是在给自动客服做“可维护的标准口径库”。
+1. 品牌基础信息
+2. 课程清单
+3. 试听规则
+4. 常见问答
+5. 敏感话术
+6. 线索跟进规则
 
 ## 下一步建议
 
-1. 用真实课程资料替换 `src/lib/knowledge.ts` 中的 mock 数据
-2. 把真实 FAQ 和关键词录进 `faq_entries`
-3. 增加顾问登录、权限控制和人工接管
-4. 再决定是否接公众号、企微或小程序
+1. 把真实课程、价格区间和试听规则替换进 `src/lib/knowledge.ts` 或 Supabase
+2. 补齐真实 FAQ 和敏感话术口径
+3. 接入正式数据库后保留真实线索流转记录
+4. 根据客户需求再决定是否接公众号、企业微信或小程序

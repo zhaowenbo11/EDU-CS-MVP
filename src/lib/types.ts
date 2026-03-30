@@ -26,6 +26,14 @@ export type FaqUpsert = {
   displayOrder: number;
 };
 
+export type LeadStatus =
+  | "新线索"
+  | "待回访"
+  | "已联系"
+  | "已预约试听"
+  | "已成交"
+  | "无效线索";
+
 export type Lead = {
   id?: string;
   name: string;
@@ -35,18 +43,10 @@ export type Lead = {
   course?: string | null;
   channel: string;
   owner?: string | null;
-  status: string;
+  status: LeadStatus;
   note?: string | null;
   createdAt?: string;
 };
-
-export type LeadStatus =
-  | "新线索"
-  | "待回访"
-  | "已联系"
-  | "已预约试听"
-  | "已成交"
-  | "无效线索";
 
 export type LeadUpdate = {
   owner?: string | null;

@@ -1,12 +1,19 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useMemo, useState, useTransition } from "react";
 
 import type { Lead, LeadStatus } from "@/lib/types";
 
 type LeadBoardProps = {
   initialLeads: Lead[];
   supabaseReady: boolean;
+};
+
+type LeadDraft = {
+  owner: string;
+  status: LeadStatus;
+  course: string;
+  note: string;
 };
 
 const statusOptions: LeadStatus[] = [
@@ -18,59 +25,78 @@ const statusOptions: LeadStatus[] = [
   "无效线索",
 ];
 
+function createDraft(lead: Lead): LeadDraft {
+  return {
+    owner: lead.owner ?? "",
+    status: lead.status,
+    course: lead.course ?? "",
+    note: lead.note ?? "",
+  };
+}
+
 export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
   const [leads, setLeads] = useState(initialLeads);
   const [selectedId, setSelectedId] = useState<string | null>(initialLeads[0]?.id ?? null);
-  const [selectedStatus, setSelectedStatus] = useState<string>("全部状态");
-  const [owner, setOwner] = useState(initialLeads[0]?.owner ?? "");
-  const [status, setStatus] = useState<LeadStatus>(initialLeads[0]?.status as LeadStatus ?? "新线索");
-  const [course, setCourse] = useState(initialLeads[0]?.course ?? "");
-  const [note, setNote] = useState(initialLeads[0]?.note ?? "");
-  const [feedback, setFeedback] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("全部状态");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, LeadDraft>>({});
+  const deferredSearch = useDeferredValue(searchTerm.trim().toLowerCase());
+  const [feedback, setFeedback] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const filteredLeads = useMemo(() => {
-    if (selectedStatus === "全部状态") {
-      return leads;
-    }
+    return leads.filter((lead) => {
+      const matchesStatus = statusFilter === "全部状态" || lead.status === statusFilter;
+      const haystack = [
+        lead.name,
+        lead.phone,
+        lead.grade ?? "",
+        lead.subject ?? "",
+        lead.course ?? "",
+        lead.owner ?? "",
+        lead.channel,
+        lead.note ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      const matchesSearch = !deferredSearch || haystack.includes(deferredSearch);
 
-    return leads.filter((lead) => lead.status === selectedStatus);
-  }, [leads, selectedStatus]);
+      return matchesStatus && matchesSearch;
+    });
+  }, [deferredSearch, leads, statusFilter]);
 
   const selectedLead =
-    leads.find((lead) => lead.id === selectedId) ?? filteredLeads[0] ?? null;
+    filteredLeads.find((lead) => lead.id === selectedId) ??
+    filteredLeads[0] ??
+    null;
+
+  const selectedLeadId = selectedLead?.id ?? null;
+  const draft =
+    selectedLead && selectedLeadId
+      ? drafts[selectedLeadId] ?? createDraft(selectedLead)
+      : null;
 
   function selectLead(lead: Lead) {
     setSelectedId(lead.id ?? null);
-    setOwner(lead.owner ?? "");
-    setStatus((lead.status as LeadStatus) ?? "新线索");
-    setCourse(lead.course ?? "");
-    setNote(lead.note ?? "");
     setFeedback("");
   }
 
-  function applyStatusFilter(nextStatus: string) {
-    setSelectedStatus(nextStatus);
-
-    const nextLeads =
-      nextStatus === "全部状态"
-        ? leads
-        : leads.filter((lead) => lead.status === nextStatus);
-
-    if (nextLeads[0]) {
-      selectLead(nextLeads[0]);
-    } else {
-      setSelectedId(null);
-      setOwner("");
-      setStatus("新线索");
-      setCourse("");
-      setNote("");
-      setFeedback("");
+  function updateDraft(field: keyof LeadDraft, value: string) {
+    if (!selectedLeadId || !draft) {
+      return;
     }
+
+    setDrafts((current) => ({
+      ...current,
+      [selectedLeadId]: {
+        ...draft,
+        [field]: value,
+      },
+    }));
   }
 
   async function saveLead() {
-    if (!selectedLead?.id) {
+    if (!selectedLeadId || !selectedLead || !draft) {
       return;
     }
 
@@ -83,59 +109,75 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
       setFeedback("");
 
       void (async () => {
-        const response = await fetch(`/api/leads/${selectedLead.id}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            owner,
-            status,
-            course,
-            note,
-          }),
-        });
+        try {
+          const response = await fetch(`/api/leads/${selectedLeadId}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(draft),
+          });
 
-        const payload = (await response.json()) as {
-          lead?: Lead;
-          error?: string;
-        };
+          const payload = (await response.json()) as {
+            lead?: Lead;
+            error?: string;
+          };
 
-        if (!response.ok || !payload.lead) {
-          setFeedback(payload.error || "保存失败，请稍后重试。");
-          return;
+          if (!response.ok || !payload.lead) {
+            setFeedback(payload.error || "保存失败，请稍后重试。");
+            return;
+          }
+
+          const updatedLead = payload.lead;
+          setLeads((current) =>
+            current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)),
+          );
+          setDrafts((current) => ({
+            ...current,
+            [selectedLeadId]: createDraft(updatedLead),
+          }));
+          setSelectedId(updatedLead.id ?? null);
+          setFeedback("线索已保存。");
+        } catch {
+          setFeedback("保存失败，请检查网络或接口状态。");
         }
-
-        const updatedLead = payload.lead;
-        setLeads((current) =>
-          current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)),
-        );
-        selectLead(updatedLead);
-        setFeedback("保存成功");
       })();
     });
   }
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
+    <section className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
       <div className="panel-white p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4">
           <div className="section-heading">
             <p className="eyebrow">线索池</p>
-            <h2>最新招生线索</h2>
+            <h2>搜索、筛选并选择要跟进的家长</h2>
           </div>
-          <select
-            value={selectedStatus}
-            onChange={(event) => applyStatusFilter(event.target.value)}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 outline-none"
-          >
-            <option value="全部状态">全部状态</option>
-            {statusOptions.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
+
+          <div className="grid gap-3 md:grid-cols-[1fr_12rem]">
+            <input
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="filter-input"
+              placeholder="搜索姓名、手机号、科目、来源或备注"
+            />
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className="filter-input"
+            >
+              <option value="全部状态">全部状态</option>
+              {statusOptions.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="text-sm text-slate-500">
+            当前筛选结果 {filteredLeads.length} 条，共 {leads.length} 条线索。
+          </div>
         </div>
 
         <div className="mt-6 space-y-4">
@@ -146,7 +188,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
           ) : null}
 
           {filteredLeads.map((lead) => {
-            const isActive = lead.id === selectedLead?.id;
+            const isActive = lead.id === selectedLeadId;
 
             return (
               <button
@@ -191,7 +233,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
           <h2>更新状态、顾问和备注</h2>
         </div>
 
-        {selectedLead ? (
+        {selectedLead && draft ? (
           <div className="mt-6 space-y-5">
             <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
               <div className="grid gap-3 text-sm text-slate-200 sm:grid-cols-2">
@@ -213,18 +255,18 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
               <label className="space-y-2 text-sm text-slate-200">
                 <span>跟进顾问</span>
                 <input
-                  value={owner}
-                  onChange={(event) => setOwner(event.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+                  value={draft.owner}
+                  onChange={(event) => updateDraft("owner", event.target.value)}
+                  className="dark-input"
                   placeholder="例如：顾问 A"
                 />
               </label>
               <label className="space-y-2 text-sm text-slate-200">
                 <span>线索状态</span>
                 <select
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value as LeadStatus)}
-                  className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+                  value={draft.status}
+                  onChange={(event) => updateDraft("status", event.target.value)}
+                  className="dark-input"
                 >
                   {statusOptions.map((item) => (
                     <option key={item} value={item}>
@@ -238,9 +280,9 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
             <label className="space-y-2 text-sm text-slate-200">
               <span>意向课程</span>
               <input
-                value={course}
-                onChange={(event) => setCourse(event.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+                value={draft.course}
+                onChange={(event) => updateDraft("course", event.target.value)}
+                className="dark-input"
                 placeholder="例如：初中数学提分班"
               />
             </label>
@@ -249,10 +291,10 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
               <span>跟进备注</span>
               <textarea
                 rows={6}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                className="w-full rounded-3xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
-                placeholder="记录家长需求、试听时间、异议点、下次回访时间。"
+                value={draft.note}
+                onChange={(event) => updateDraft("note", event.target.value)}
+                className="dark-textarea"
+                placeholder="记录家长诉求、试听安排、异议点和下次回访时间。"
               />
             </label>
 
@@ -260,7 +302,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
               <p className="text-sm text-slate-300">
                 {supabaseReady
                   ? "当前保存会直接写入 Supabase leads 表。"
-                  : "当前是 mock 模式，只能演示列表，无法保存修改。"}
+                  : "当前是 mock 模式，只能演示界面，无法持久保存。"}
               </p>
               <button
                 type="button"

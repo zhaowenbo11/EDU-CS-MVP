@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useMemo, useState, useTransition } from "react";
 
 import type { FaqEntry } from "@/lib/types";
 
@@ -32,22 +32,25 @@ function toDraft(faq?: FaqEntry): DraftFaq {
 export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
   const [faqs, setFaqs] = useState(initialFaqs);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const deferredSearch = useDeferredValue(searchTerm.trim().toLowerCase());
   const [draft, setDraft] = useState<DraftFaq>(toDraft(initialFaqs[0]));
   const [selectedId, setSelectedId] = useState<string | null>(initialFaqs[0]?.id ?? null);
   const [feedback, setFeedback] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const filteredFaqs = useMemo(() => {
-    if (statusFilter === "active") {
-      return faqs.filter((faq) => faq.active);
-    }
+    return faqs.filter((faq) => {
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "active" && faq.active) ||
+        (statusFilter === "inactive" && !faq.active);
+      const haystack = [faq.question, faq.answer, ...faq.keywords].join(" ").toLowerCase();
+      const matchesSearch = !deferredSearch || haystack.includes(deferredSearch);
 
-    if (statusFilter === "inactive") {
-      return faqs.filter((faq) => !faq.active);
-    }
-
-    return faqs;
-  }, [faqs, statusFilter]);
+      return matchesStatus && matchesSearch;
+    });
+  }, [deferredSearch, faqs, statusFilter]);
 
   function selectFaq(faq: FaqEntry) {
     setSelectedId(faq.id ?? null);
@@ -97,65 +100,78 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
       setFeedback("");
 
       void (async () => {
-        const response = await fetch(draft.id ? `/api/faqs/${draft.id}` : "/api/faqs", {
-          method: draft.id ? "PATCH" : "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            question: draft.question,
-            answer: draft.answer,
-            keywords: parseKeywords(draft.keywordsText),
-            active: draft.active,
-            displayOrder: draft.displayOrder,
-          }),
-        });
+        try {
+          const response = await fetch(draft.id ? `/api/faqs/${draft.id}` : "/api/faqs", {
+            method: draft.id ? "PATCH" : "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              question: draft.question,
+              answer: draft.answer,
+              keywords: parseKeywords(draft.keywordsText),
+              active: draft.active,
+              displayOrder: draft.displayOrder,
+            }),
+          });
 
-        const payload = (await response.json()) as {
-          faq?: FaqEntry;
-          error?: string;
-        };
+          const payload = (await response.json()) as {
+            faq?: FaqEntry;
+            error?: string;
+          };
 
-        if (!response.ok || !payload.faq) {
-          setFeedback(payload.error || "保存失败，请稍后重试。");
-          return;
+          if (!response.ok || !payload.faq) {
+            setFeedback(payload.error || "保存失败，请稍后重试。");
+            return;
+          }
+
+          const savedFaq = payload.faq;
+
+          if (draft.id) {
+            setFaqs((current) =>
+              current
+                .map((faq) => (faq.id === savedFaq.id ? savedFaq : faq))
+                .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0)),
+            );
+          } else {
+            setFaqs((current) =>
+              [...current, savedFaq].sort(
+                (left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0),
+              ),
+            );
+          }
+
+          selectFaq(savedFaq);
+          setFeedback("FAQ 已保存。");
+        } catch {
+          setFeedback("保存失败，请检查网络或接口状态。");
         }
-
-        const savedFaq = payload.faq;
-
-        if (draft.id) {
-          setFaqs((current) =>
-            current.map((faq) => (faq.id === savedFaq.id ? savedFaq : faq)),
-          );
-        } else {
-          setFaqs((current) =>
-            [...current, savedFaq].sort(
-              (left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0),
-            ),
-          );
-        }
-
-        selectFaq(savedFaq);
-        setFeedback("保存成功");
       })();
     });
   }
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+    <section className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
       <div className="panel-white p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4">
           <div className="section-heading">
             <p className="eyebrow">FAQ 列表</p>
-            <h2>维护机器人优先命中的问答</h2>
+            <h2>筛选并维护机器人优先命中的问答</h2>
           </div>
-          <div className="flex flex-wrap gap-3">
+
+          <div className="grid gap-3 md:grid-cols-[1fr_12rem_auto]">
+            <input
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="filter-input"
+              placeholder="搜索问题、答案或关键词"
+            />
             <select
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as "all" | "active" | "inactive")
               }
-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 outline-none"
+              className="filter-input"
             >
               <option value="all">全部</option>
               <option value="active">仅启用</option>
@@ -165,9 +181,17 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
               新建 FAQ
             </button>
           </div>
+
+          <div className="text-sm text-slate-500">当前筛选结果 {filteredFaqs.length} 条。</div>
         </div>
 
         <div className="mt-6 space-y-4">
+          {filteredFaqs.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 p-6 text-sm text-slate-500">
+              当前筛选条件下没有 FAQ。
+            </div>
+          ) : null}
+
           {filteredFaqs.map((faq) => {
             const active = faq.id === selectedId;
 
@@ -194,12 +218,10 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
                     {faq.active ? "启用中" : "已停用"}
                   </span>
                 </div>
-                <p className="mt-3 line-clamp-2 text-sm leading-7 text-slate-600">
-                  {faq.answer}
-                </p>
+                <p className="mt-3 text-sm leading-7 text-slate-600">{faq.answer}</p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-500">
                   {faq.keywords.map((keyword) => (
-                    <span key={keyword} className="rounded-full bg-slate-100 px-3 py-1">
+                    <span key={keyword} className="soft-chip">
                       {keyword}
                     </span>
                   ))}
@@ -222,7 +244,7 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
             <input
               value={draft.question}
               onChange={(event) => setDraftField("question", event.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+              className="dark-input"
               placeholder="例如：试听课怎么安排？"
             />
           </label>
@@ -233,7 +255,7 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
               rows={8}
               value={draft.answer}
               onChange={(event) => setDraftField("answer", event.target.value)}
-              className="w-full rounded-3xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+              className="dark-textarea"
               placeholder="填写标准回复内容。"
             />
           </label>
@@ -244,7 +266,7 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
               <input
                 value={draft.keywordsText}
                 onChange={(event) => setDraftField("keywordsText", event.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+                className="dark-input"
                 placeholder="试听, 体验课, 预约"
               />
             </label>
@@ -255,7 +277,7 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
                 type="number"
                 value={draft.displayOrder}
                 onChange={(event) => setDraftField("displayOrder", Number(event.target.value))}
-                className="w-full rounded-2xl border border-white/10 bg-slate-950/30 px-4 py-3 text-white outline-none"
+                className="dark-input"
               />
             </label>
           </div>
@@ -271,14 +293,14 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
           </label>
 
           <div className="rounded-3xl border border-white/10 bg-white/5 p-4 text-sm leading-7 text-slate-300">
-            关键词是机器人命中规则问答的重要入口。教培客服里，像“试听”“体验课”“价格”“地址”这类词，适合优先用 FAQ 处理。
+            关键词是机器人命中规则问答的重要入口。像“试听”“体验课”“价格”“地址”这类高频词，适合优先用 FAQ 固定口径处理。
           </div>
 
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <p className="text-sm text-slate-300">
               {supabaseReady
                 ? "当前保存会直接写入 Supabase faq_entries 表。"
-                : "当前是 mock 模式，只能演示列表，无法保存修改。"}
+                : "当前是 mock 模式，只能演示界面，无法持久保存。"}
             </p>
             <button
               type="button"

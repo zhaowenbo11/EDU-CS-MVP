@@ -1,4 +1,5 @@
 import { createLead, getCourses, getFaqEntries } from "@/lib/data";
+import { demoProfile } from "@/lib/demo-profile";
 import type { Course, FaqEntry } from "@/lib/types";
 
 export type ChatMessage = {
@@ -21,20 +22,20 @@ type LeadCapture = {
 };
 
 const campusInfo =
-  "当前演示校区为人民广场校区，地址是人民路 88 号 3 层，接待时间为每天 09:30-20:30。真实上线时请替换为你的校区数据。";
+  `当前演示校区为${demoProfile.campusName}，地址是${demoProfile.campusAddress}，接待时间为每天 ${demoProfile.campusHours}。正式上线时可替换成你的真实校区信息。`;
 
 const refundPolicy =
-  "退费、退款和合同争议属于敏感问题，建议由人工顾问核对合同和课消情况后答复。你可以留下手机号，我安排人工回电。";
+  "退费、合同、发票和收费争议都属于敏感问题，建议由人工顾问核对合同和课消情况后再回复。你可以先留下手机号，我安排顾问尽快回拨。";
 
 const trialPolicy =
-  "我们支持预约试听。请直接留下“姓名 + 手机号 + 年级 + 意向科目”，例如“张女士 13800138000 初二 数学”，顾问会尽快联系你确认时间。";
+  "支持预约试听。你可以直接发送“姓名 + 手机号 + 年级 + 意向科目”，例如“李女士 13800138000 初二 数学”，我会先帮你登记，顾问随后确认试听时间。";
 
-const systemPrompt = `你是教培机构的招生客服助手，只能基于提供的业务知识回答。
+const systemPrompt = `你是教培机构的招生客服助理，只能基于提供的业务知识回答。
 要求：
-1. 不要承诺提分、保过、包就业。
-2. 价格、退费、合同争议必须谨慎，必要时建议人工确认。
-3. 语言简洁、专业，目标是引导留资与试听预约。
-4. 如果信息不足，不要编造。`;
+1. 不承诺提分、保过、包录取。
+2. 涉及价格细节、退费、合同争议时，优先建议人工确认。
+3. 语言简洁、专业，目标是引导试听预约和线索沉淀。
+4. 信息不足时不要编造。`;
 
 export async function buildAssistantReply(
   messages: ChatMessage[],
@@ -44,7 +45,7 @@ export async function buildAssistantReply(
 
   if (!lastUserMessage) {
     return {
-      reply: "你好，可以直接问我课程、学费区间、试听或校区地址。",
+      reply: "你好，可以直接问我课程、价格区间、试听安排、校区地址，或者直接发送“姓名 + 手机号 + 年级 + 科目”。",
       source: "fallback",
       leadCaptured: false,
     };
@@ -62,7 +63,7 @@ export async function buildAssistantReply(
       channel: "website",
       owner: null,
       status: "新线索",
-      note: "自动识别录入",
+      note: "由聊天窗口自动识别录入",
     });
 
     return {
@@ -94,7 +95,7 @@ export async function buildAssistantReply(
 
   return {
     reply:
-      "这个问题当前规则库还没覆盖完整。你可以先告诉我孩子年级、想咨询的科目，以及你的手机号，我先帮你登记，稍后由顾问跟进。",
+      "这个问题当前规则库还没有完全覆盖。你可以先告诉我孩子年级、想咨询的科目和手机号，我先帮你登记，再由顾问继续跟进。",
     source: "fallback",
     leadCaptured: false,
   };
@@ -103,10 +104,11 @@ export async function buildAssistantReply(
 function extractLead(text: string): LeadCapture {
   const phoneMatch = text.match(/1[3-9]\d{9}/);
   const gradeMatch = text.match(
-    /(幼儿园|学前|一年级|二年级|三年级|四年级|五年级|六年级|初一|初二|初三|高一|高二|高三)/,
+    /(学前|幼儿园|一年级|二年级|三年级|四年级|五年级|六年级|初一|初二|初三|高一|高二|高三)/,
   );
   const subjectMatch = text.match(/(英语|数学|语文|物理|化学|编程|Python|python)/);
-  const nameMatch = text.match(/([\u4e00-\u9fa5]{2,4})(先生|女士|同学|家长)?/);
+  const namedIntroMatch = text.match(/(?:我叫|我是)([\u4e00-\u9fa5]{2,4})/);
+  const generalNameMatch = text.match(/([\u4e00-\u9fa5]{2,4})(女士|先生|家长|同学)?/);
 
   if (!phoneMatch) {
     return { captured: false };
@@ -117,14 +119,12 @@ function extractLead(text: string): LeadCapture {
     phone: phoneMatch[0],
     grade: gradeMatch?.[0],
     subject: subjectMatch?.[0],
-    name: nameMatch?.[0] ?? "家长",
+    name: namedIntroMatch?.[1] ?? generalNameMatch?.[0] ?? "家长",
   };
 }
 
 function buildLeadCaptureReply(lead: LeadCapture, courseName?: string) {
-  const parts = [
-    `已收到你的信息：${lead.name ?? "家长"} ${lead.phone ?? ""}`.trim(),
-  ];
+  const parts = [`已收到你的信息：${lead.name ?? "家长"} ${lead.phone ?? ""}`.trim()];
 
   if (lead.grade) {
     parts.push(`年级：${lead.grade}`);
@@ -135,11 +135,11 @@ function buildLeadCaptureReply(lead: LeadCapture, courseName?: string) {
   }
 
   if (courseName) {
-    parts.push(`推荐先了解：${courseName}`);
+    parts.push(`推荐优先了解：${courseName}`);
   }
 
   parts.push(
-    "我先按高意向线索登记，顾问会优先联系你确认课程匹配和试听时间。若你愿意，也可以继续补充孩子当前基础或期望上课时段。",
+    "我会先按高意向线索登记，顾问会优先联系你确认课程匹配情况和试听时间。如果愿意，也可以继续补充孩子当前基础和方便到校的时段。",
   );
 
   return parts.join("\n");
@@ -151,7 +151,8 @@ function matchRuleReply(text: string, courses: Course[], faqs: FaqEntry[]) {
   if (
     normalized.includes("退费") ||
     normalized.includes("退款") ||
-    normalized.includes("合同")
+    normalized.includes("合同") ||
+    normalized.includes("发票")
   ) {
     return refundPolicy;
   }
@@ -159,6 +160,7 @@ function matchRuleReply(text: string, courses: Course[], faqs: FaqEntry[]) {
   if (
     normalized.includes("试听") ||
     normalized.includes("体验课") ||
+    normalized.includes("试课") ||
     normalized.includes("预约")
   ) {
     return trialPolicy;
@@ -167,7 +169,8 @@ function matchRuleReply(text: string, courses: Course[], faqs: FaqEntry[]) {
   if (
     normalized.includes("校区") ||
     normalized.includes("地址") ||
-    normalized.includes("位置")
+    normalized.includes("位置") ||
+    normalized.includes("怎么去")
   ) {
     return campusInfo;
   }
@@ -178,17 +181,18 @@ function matchRuleReply(text: string, courses: Course[], faqs: FaqEntry[]) {
     normalized.includes("收费") ||
     normalized.includes("多少钱")
   ) {
-    return "当前课程按班型和课时收费。少儿英语参考区间 2800-3600 元 / 24 课时，初中数学参考区间 3200-5200 元 / 20 课时，编程班参考区间 3999-6999 元 / 30 课时。正式报价需要结合班型和活动政策确认。";
+    return "当前课程按班型和课时收费。少儿英语参考区间 2800-3600 元 / 24 课时，初中数学参考区间 3200-5200 元 / 20 课时，编程班参考区间 3999-6999 元 / 30 课时。正式报价建议结合班型和活动政策由顾问确认。";
   }
 
   if (
     normalized.includes("英语") ||
     normalized.includes("数学") ||
-    normalized.includes("编程")
+    normalized.includes("编程") ||
+    normalized.includes("python")
   ) {
     const course = findCourse(normalized, courses);
     if (course) {
-      return `${course.name}适合${course.audience}，${course.summary} 上课安排：${course.schedule}；收费参考：${course.price}。如果你告诉我孩子年级和基础，我可以继续帮你判断是否适合试听。`;
+      return `${course.name}适合${course.audience}，${course.summary} 上课安排：${course.schedule}；收费参考：${course.price}。如果你告诉我孩子年级和当前基础，我可以继续帮你判断是否适合试听。`;
     }
   }
 
@@ -196,7 +200,7 @@ function matchRuleReply(text: string, courses: Course[], faqs: FaqEntry[]) {
     faq.keywords.some((keyword) => normalized.includes(keyword.toLowerCase())),
   );
 
-  return faqMatch?.answer;
+  return faqMatch?.answer ?? null;
 }
 
 function findCourse(normalized: string, courses: Course[]) {
@@ -209,9 +213,12 @@ function findCourse(normalized: string, courses: Course[]) {
   }
 
   if (normalized.includes("编程") || normalized.includes("python")) {
-    return courses.find(
-      (course) => course.name.includes("编程") || course.summary.toLowerCase().includes("python"),
-    ) ?? null;
+    return (
+      courses.find(
+        (course) =>
+          course.name.includes("编程") || course.summary.toLowerCase().includes("python"),
+      ) ?? null
+    );
   }
 
   return null;

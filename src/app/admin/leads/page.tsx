@@ -41,7 +41,7 @@ export default async function AdminLeadsPage() {
               返回后台首页
             </Link>
             <div className="status-pill bg-slate-900 text-white">
-              {supabaseReady ? "Supabase 已连接" : "当前为 mock 模式"}
+              {supabaseReady ? "Supabase 已连接" : "当前是 mock 模式"}
             </div>
           </div>
         </div>

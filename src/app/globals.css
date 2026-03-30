@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #020617;
+  --background: #07111f;
   --foreground: #0f172a;
   --panel-border: rgba(148, 163, 184, 0.18);
 }
@@ -9,8 +9,6 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 * {
@@ -24,7 +22,12 @@ html {
 body {
   margin: 0;
   color: #0f172a;
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family:
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    "Segoe UI",
+    sans-serif;
 }
 
 a {
@@ -33,13 +36,14 @@ a {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
 .glass-panel {
   border: 1px solid var(--panel-border);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.76), rgba(15, 23, 42, 0.56));
+  background: linear-gradient(180deg, rgba(10, 18, 34, 0.76), rgba(15, 23, 42, 0.58));
   box-shadow:
     0 24px 60px rgba(15, 23, 42, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -56,7 +60,7 @@ textarea {
 
 .panel-dark {
   border-radius: 32px;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.82), rgba(15, 23, 42, 0.68));
+  background: linear-gradient(180deg, rgba(10, 18, 34, 0.88), rgba(15, 23, 42, 0.72));
   border: 1px solid rgba(148, 163, 184, 0.18);
   box-shadow: 0 30px 80px rgba(2, 6, 23, 0.35);
 }
@@ -111,7 +115,7 @@ textarea {
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #67e8f9;
+  color: #7dd3fc;
 }
 
 .primary-button,
@@ -138,9 +142,9 @@ button:hover {
 .primary-button {
   min-height: 3rem;
   padding: 0 1.2rem;
-  background: #67e8f9;
-  color: #082f49;
-  font-weight: 600;
+  background: #fbbf24;
+  color: #1f2937;
+  font-weight: 700;
 }
 
 .secondary-button {
@@ -170,6 +174,18 @@ button:hover {
   font-weight: 600;
 }
 
+.soft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid #dbeafe;
+  background: #eff6ff;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  color: #1d4ed8;
+}
+
 .message-bubble {
   max-width: 82%;
   border-radius: 24px;
@@ -192,19 +208,45 @@ button:hover {
   color: #0f172a;
 }
 
-.chat-input {
-  min-height: 3.4rem;
+.chat-input,
+.filter-input {
   width: 100%;
-  resize: vertical;
   border-radius: 24px;
   border: 1px solid #cbd5e1;
   background: white;
-  padding: 1rem 1.1rem;
+  padding: 0.95rem 1.1rem;
   color: #0f172a;
   outline: none;
 }
 
-.chat-input:focus {
-  border-color: #22d3ee;
-  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.14);
+.chat-input {
+  min-height: 3.4rem;
+  resize: vertical;
+}
+
+.chat-input:focus,
+.filter-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.14);
+}
+
+.dark-input,
+.dark-textarea {
+  width: 100%;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.38);
+  padding: 0.95rem 1rem;
+  color: white;
+  outline: none;
+}
+
+.dark-textarea {
+  resize: vertical;
+}
+
+.dark-input:focus,
+.dark-textarea:focus {
+  border-color: rgba(125, 211, 252, 0.8);
+  box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.12);
 }

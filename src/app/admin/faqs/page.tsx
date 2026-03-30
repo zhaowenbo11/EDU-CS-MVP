@@ -21,14 +21,14 @@ export default async function AdminFaqsPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="section-heading">
             <p className="eyebrow">FAQ 管理</p>
-            <h1>维护自动客服最稳定的一层知识</h1>
+            <h1>把机器人的固定口径放到后台维护</h1>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/admin" className="secondary-button !border-slate-200 !bg-white !text-slate-900">
               返回后台首页
             </Link>
             <div className="status-pill bg-slate-900 text-white">
-              {supabaseReady ? "Supabase 已连接" : "当前为 mock 模式"}
+              {supabaseReady ? "Supabase 已连接" : "当前是 mock 模式"}
             </div>
           </div>
         </div>

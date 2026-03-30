@@ -13,6 +13,7 @@ import type {
   FaqEntry,
   FaqUpsert,
   Lead,
+  LeadStatus,
   LeadUpdate,
   StageMetric,
 } from "@/lib/types";
@@ -42,7 +43,7 @@ function mapLead(item: {
     course: item.course,
     channel: item.channel,
     owner: item.owner,
-    status: item.status,
+    status: item.status as LeadStatus,
     note: item.note,
     createdAt: item.created_at,
   };

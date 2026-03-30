@@ -12,10 +12,7 @@ export async function POST(request: Request) {
     const messages = Array.isArray(body.messages) ? body.messages : [];
 
     if (messages.length === 0) {
-      return NextResponse.json(
-        { error: "messages is required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "messages is required" }, { status: 400 });
     }
 
     const reply = await buildAssistantReply(messages);
