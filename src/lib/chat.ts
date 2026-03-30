@@ -22,7 +22,7 @@ type LeadCapture = {
 };
 
 const campusInfo =
-  `当前演示校区为${demoProfile.campusName}，地址是${demoProfile.campusAddress}，接待时间为每天 ${demoProfile.campusHours}。正式上线时可替换成你的真实校区信息。`;
+  `当前默认校区为${demoProfile.campusName}，地址是${demoProfile.campusAddress}，接待时间为每天 ${demoProfile.campusHours}。如需交付到真实机构，可替换为对应校区信息。`;
 
 const refundPolicy =
   "退费、合同、发票和收费争议都属于敏感问题，建议由人工顾问核对合同和课消情况后再回复。你可以先留下手机号，我安排顾问尽快回拨。";

@@ -218,7 +218,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
                     时间：
                     {lead.createdAt
                       ? new Date(lead.createdAt).toLocaleString("zh-CN")
-                      : "演示数据"}
+                      : "示例数据"}
                   </p>
                 </div>
               </button>
@@ -246,7 +246,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
                   录入时间：
                   {selectedLead.createdAt
                     ? new Date(selectedLead.createdAt).toLocaleString("zh-CN")
-                    : "演示数据"}
+                    : "示例数据"}
                 </p>
               </div>
             </div>
@@ -302,7 +302,7 @@ export function LeadBoard({ initialLeads, supabaseReady }: LeadBoardProps) {
               <p className="text-sm text-slate-300">
                 {supabaseReady
                   ? "当前保存会直接写入 Supabase leads 表。"
-                  : "当前是 mock 模式，只能演示界面，无法持久保存。"}
+                  : "当前未接入数据库，修改仅保留在当前会话中。"}
               </p>
               <button
                 type="button"

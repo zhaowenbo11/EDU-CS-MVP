@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 
-import { demoScripts } from "@/lib/demo-scripts";
+import { quickScenarios } from "@/lib/demo-scripts";
 import type { FaqEntry } from "@/lib/types";
 
 type Message = {
@@ -20,7 +20,7 @@ const initialMessages: Message[] = [
   {
     role: "assistant",
     content:
-      "你好，我是校区招生助理。你可以直接问我课程、价格区间、试听安排、校区地址，或者直接发送“姓名 + 手机号 + 年级 + 科目”。",
+      "你好，我是校区招生助理。你可以直接咨询课程、价格区间、试听安排、校区地址，或发送“姓名 + 手机号 + 年级 + 科目”进行登记。",
     source: "rule",
   },
 ];
@@ -42,11 +42,13 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [error, setError] = useState("");
-  const [selectedScriptId, setSelectedScriptId] = useState(demoScripts[0]?.id ?? "");
+  const [selectedScenarioId, setSelectedScenarioId] = useState(quickScenarios[0]?.id ?? "");
 
-  const selectedScript = useMemo(
-    () => demoScripts.find((script) => script.id === selectedScriptId) ?? demoScripts[0],
-    [selectedScriptId],
+  const selectedScenario = useMemo(
+    () =>
+      quickScenarios.find((scenario) => scenario.id === selectedScenarioId) ??
+      quickScenarios[0],
+    [selectedScenarioId],
   );
 
   async function submitMessage(content: string, baseMessages?: Message[]) {
@@ -110,8 +112,8 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
     await submitMessage(input);
   }
 
-  async function playSelectedScript() {
-    if (!selectedScript || status === "loading") {
+  async function runSelectedScenario() {
+    if (!selectedScenario || status === "loading") {
       return;
     }
 
@@ -120,7 +122,7 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
     setError("");
     setInput("");
 
-    for (const prompt of selectedScript.prompts) {
+    for (const prompt of selectedScenario.prompts) {
       conversation = await submitMessage(prompt, conversation);
     }
   }
@@ -130,12 +132,12 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
       <div className="border-b border-slate-200 px-6 py-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="eyebrow">访客端演示</p>
+            <p className="eyebrow">在线咨询</p>
             <h2 className="text-2xl font-semibold text-slate-950">招生咨询工作台</h2>
           </div>
           <div className="status-pill bg-emerald-100 text-emerald-900">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            规则优先 / AI 可选 / 自动留资
+            规则优先 / AI 可选 / 自动登记
           </div>
         </div>
       </div>
@@ -144,66 +146,63 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="eyebrow">家长提问剧本</p>
-              <h3 className="text-xl font-semibold text-slate-950">现场演示可以直接按脚本跑</h3>
+              <p className="eyebrow">快速体验</p>
+              <h3 className="text-xl font-semibold text-slate-950">选择一个典型咨询场景立即试用</h3>
             </div>
             <button
               type="button"
-              onClick={playSelectedScript}
+              onClick={runSelectedScenario}
               disabled={status === "loading"}
               className="primary-button self-start disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {status === "loading" ? "演示中..." : "一键播放当前脚本"}
+              {status === "loading" ? "运行中..." : "运行当前场景"}
             </button>
           </div>
 
           <div className="grid gap-3 lg:grid-cols-3">
-            {demoScripts.map((script) => {
-              const active = script.id === selectedScript?.id;
+            {quickScenarios.map((scenario) => {
+              const active = scenario.id === selectedScenario?.id;
 
               return (
                 <button
-                  key={script.id}
+                  key={scenario.id}
                   type="button"
-                  onClick={() => setSelectedScriptId(script.id)}
+                  onClick={() => setSelectedScenarioId(scenario.id)}
                   className={`rounded-3xl border p-4 text-left transition ${
                     active
                       ? "border-cyan-400 bg-cyan-50 shadow-[0_16px_40px_rgba(6,182,212,0.12)]"
                       : "border-slate-200 bg-white"
                   }`}
                 >
-                  <p className="text-sm font-semibold text-slate-950">{script.title}</p>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">{script.pitch}</p>
-                  <p className="mt-3 text-xs text-slate-500">共 {script.prompts.length} 步提问</p>
+                  <p className="text-sm font-semibold text-slate-950">{scenario.title}</p>
+                  <p className="mt-2 text-sm leading-7 text-slate-600">{scenario.summary}</p>
+                  <p className="mt-3 text-xs text-slate-500">共 {scenario.prompts.length} 步输入</p>
                 </button>
               );
             })}
           </div>
 
-          {selectedScript ? (
+          {selectedScenario ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-5">
               <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
                 <div>
-                  <p className="text-sm font-semibold text-slate-950">你可以这样讲</p>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">{selectedScript.talkTrack}</p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {selectedScript.prompts.map((prompt, index) => (
+                  <p className="text-sm font-semibold text-slate-950">场景输入</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {selectedScenario.prompts.map((prompt) => (
                       <button
-                        key={`${selectedScript.id}-${prompt}`}
+                        key={`${selectedScenario.id}-${prompt}`}
                         type="button"
                         onClick={() => setInput(prompt)}
                         className="soft-chip cursor-pointer border-slate-200 bg-slate-50 text-slate-700"
                       >
-                        Step {index + 1}: {prompt}
+                        {prompt}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="rounded-3xl bg-slate-50 p-4">
-                  <p className="text-sm font-semibold text-slate-950">预期展示效果</p>
-                  <p className="mt-2 text-sm leading-7 text-slate-600">
-                    {selectedScript.expectedOutcome}
-                  </p>
+                  <p className="text-sm font-semibold text-slate-950">场景说明</p>
+                  <p className="mt-2 text-sm leading-7 text-slate-600">{selectedScenario.outcome}</p>
                 </div>
               </div>
             </div>
@@ -214,7 +213,7 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
       <div className="grid gap-0 lg:grid-cols-[1fr_0.74fr]">
         <div className="flex min-h-[640px] flex-col border-b border-slate-200 lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 text-sm text-slate-500">
-            <span>建议先演示一个高频问题，再演示一次留资或敏感问题转人工。</span>
+            <span>可直接输入问题，也可先从典型场景开始快速体验。</span>
             <span>{messages.length - 1} 轮对话</span>
           </div>
 
@@ -233,7 +232,7 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
                     <span className="soft-chip">
                       来源：{sourceLabelMap[message.source ?? "fallback"]}
                     </span>
-                    {message.leadCaptured ? <span className="soft-chip">已识别留资</span> : null}
+                    {message.leadCaptured ? <span className="soft-chip">已登记线索</span> : null}
                   </div>
                 ) : null}
               </div>
@@ -246,7 +245,7 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
               rows={3}
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="输入家长问题，或直接输入 姓名 + 手机号 + 年级 + 意向科目"
+              placeholder="输入咨询内容，或直接输入 姓名 + 手机号 + 年级 + 意向科目"
             />
 
             <div className="flex flex-wrap gap-2">
@@ -264,7 +263,7 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
 
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-slate-500">
-                留资识别规则：手机号必填，姓名 / 年级 / 科目可自动抽取。
+                登记规则：手机号为必填项，姓名、年级和科目支持自动抽取。
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -294,8 +293,8 @@ export function ChatWorkspace({ faqEntries }: ChatWorkspaceProps) {
 
         <aside className="bg-slate-50 px-6 py-6">
           <div className="space-y-2">
-            <p className="eyebrow">FAQ 样例</p>
-            <h3 className="text-xl font-semibold text-slate-950">当前规则库</h3>
+            <p className="eyebrow">知识库示例</p>
+            <h3 className="text-xl font-semibold text-slate-950">当前已启用问答</h3>
           </div>
           <div className="mt-5 space-y-4">
             {faqEntries.map((faq) => (

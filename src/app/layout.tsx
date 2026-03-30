@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: `${demoProfile.brandName} | Edu CS MVP`,
-  description: "面向教培机构的招生客服演示版，支持规则问答、自动留资和后台跟进。",
+  description: "面向教培机构的在线招生客服系统，支持规则问答、自动登记和后台跟进。",
 };
 
 export default function RootLayout({

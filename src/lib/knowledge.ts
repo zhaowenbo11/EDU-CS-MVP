@@ -17,9 +17,9 @@ export const stageMetrics: StageMetric[] = [
     description: "自动识别姓名、手机号、年级、意向科目，便于顾问跟进。",
   },
   {
-    label: "演示价值",
+    label: "流程闭环",
     value: "1 套闭环",
-    description: "从访客咨询到线索沉淀、FAQ 维护、顾问接管都能现场演示。",
+    description: "从访客咨询到线索沉淀、FAQ 维护、顾问接管形成完整流程。",
   },
 ];
 
@@ -73,7 +73,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "校区在哪里？",
     answer:
-      "演示版默认展示人民广场校区，地址为人民路 88 号 3 层，接待时间为每天 09:30-20:30。上线时可替换成真实校区信息。",
+      "当前标准模板默认展示人民广场校区，地址为人民路 88 号 3 层，接待时间为每天 09:30-20:30。交付时可替换为真实校区信息。",
     keywords: ["地址", "校区", "位置", "怎么去"],
     displayOrder: 3,
     active: true,
@@ -81,7 +81,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "一个班多少人？",
     answer:
-      "演示版默认小班课 6-12 人，一对一和小组课也可配置。正式对外口径建议根据你的真实产品线调整。",
+      "当前标准模板默认小班课 6-12 人，一对一和小组课也可配置。正式交付时建议按真实产品线调整。",
     keywords: ["班额", "多少人", "小班", "一对一"],
     displayOrder: 4,
     active: true,
@@ -89,7 +89,7 @@ export const faqEntries: FaqEntry[] = [
   {
     question: "可以补课或请假吗？",
     answer:
-      "补课和请假规则建议统一用固定口径回复，避免顾问个人理解不一致。演示时可先引导家长留下手机号，由顾问核实班型后回复。",
+      "补课和请假规则建议统一用固定口径回复，避免顾问个人理解不一致。当前系统可先登记联系方式，再由顾问进一步确认。",
     keywords: ["补课", "请假", "调课"],
     displayOrder: 5,
     active: true,
@@ -126,7 +126,7 @@ export const launchChecklist: ChecklistItem[] = [
     title: "接入真实渠道",
     owner: "一起完成",
     description:
-      "先跑通网页演示，再根据客户需求决定是否接公众号、企业微信或小程序。",
+      "先跑通网页版本，再根据客户需求决定是否接公众号、企业微信或小程序。",
   },
 ];
 

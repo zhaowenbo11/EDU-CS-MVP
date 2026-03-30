@@ -300,7 +300,7 @@ export function FaqBoard({ initialFaqs, supabaseReady }: FaqBoardProps) {
             <p className="text-sm text-slate-300">
               {supabaseReady
                 ? "当前保存会直接写入 Supabase faq_entries 表。"
-                : "当前是 mock 模式，只能演示界面，无法持久保存。"}
+                : "当前未接入数据库，修改仅保留在当前会话中。"}
             </p>
             <button
               type="button"
