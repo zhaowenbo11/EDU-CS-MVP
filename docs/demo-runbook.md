@@ -44,11 +44,36 @@
 推荐部署方式：
 
 1. 将项目推送到 GitHub
-2. 使用 Vercel 导入仓库部署
+2. 优先选择支持 Node 20 或支持 `Dockerfile` 的托管平台
 3. 在平台中配置环境变量
 4. 完成上线访问与域名绑定
 
 如未配置 Supabase 或 OpenAI，系统仍可基于模板数据运行。
+
+### 腾讯云部署建议
+
+如腾讯云面板默认运行时仍为较低 Node 版本，建议不要继续依赖平台的 Node 构建环境，直接使用仓库根目录中的 `Dockerfile` 部署。
+
+推荐做法：
+
+1. 进入腾讯云中支持容器部署的应用托管 / 云托管服务
+2. 选择从代码仓库或本地代码构建镜像
+3. 正确设置构建目录：
+   - 如果上传目录本身就是 `edu-cs-mvp`，则目标目录保持默认根目录
+   - 如果上传的是上层工作区 `D:\SK-LEARN`，则目标目录填写 `edu-cs-mvp`
+4. 确认平台会读取仓库内的 `Dockerfile`
+5. 服务端口设置为：
+   - `3000`
+6. 至少补充以下环境变量：
+   - `NODE_ENV=production`
+7. 如需启用 AI / 数据库，再补充：
+   - `OPENAI_API_KEY`
+   - `OPENAI_MODEL`
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+
+当前 `Dockerfile` 会固定使用 Node 20 进行构建，并以 Next.js standalone 产物启动，可绕开平台误用旧版 Node 的问题。
 
 ## 5. 客户化配置建议
 
